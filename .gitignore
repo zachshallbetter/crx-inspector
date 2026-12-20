@@ -1,0 +1,25 @@
+extractions/
+
+# standard ignores (pre-publication cleanup)
+node_modules/
+dist/
+build/
+.next/
+out/
+.turbo/
+coverage/
+.venv/
+venv/
+__pycache__/
+target/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
+*.log
+
+# downloaded third-party extensions (other people's code and signed packages) — never commit
+extractions/
+*.crx
