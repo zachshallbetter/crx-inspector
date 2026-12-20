@@ -1,6 +1,6 @@
 # CRX Inspector
 
-Shell and Python scripts that download a Chrome or Edge Web Store extension, strip the CRX header, unpack it, make the JavaScript readable, and write an `ANALYSIS.md` report focused on the browser-extension threat model. It is the sibling of [vsix-inspector](../vsix-inspector): same idea, different ecosystem.
+Shell and Python scripts that download a Chrome or Edge Web Store extension, strip the CRX header, unpack it, make the JavaScript readable, and write an `ANALYSIS.md` report focused on the browser-extension threat model.
 
 ## What it does
 
@@ -22,14 +22,14 @@ Shell and Python scripts that download a Chrome or Edge Web Store extension, str
 
 **`extract.sh`** extracts the 32-character ID (letters `a` to `p`) from the argument, downloads from `clients2.google.com/service/update2/crx`, strips and unzips into a temporary folder, then names the output folder from the manifest's `name` and `version`. If the name is an i18n placeholder such as `__MSG_appName__`, it uses the extension ID instead, since resolving it would mean picking a locale. Entry points for the size-exempt beautify pass come from a `jq` query over `background.service_worker`, `background.scripts` and every `content_scripts[].js`.
 
-**`analyze.sh`** can run on its own against an existing extraction. It largely mirrors vsix-inspector's report, adapted for browser extensions:
+**`analyze.sh`** can run on its own against an existing extraction. The report covers:
 
 - **Manifest**: name, MV2 vs MV3, `update_url` (flagged when it is not the Web Store default, because the extension could then self-update from a third-party server outside Web Store review), permissions and host permissions with `<all_urls>` called out, sensitive permissions (`cookies`, `history`, `downloads`, `tabs`, `webRequest`, `debugger`, `management`, `proxy`, `nativeMessaging` and others), background type, content scripts (matches, `run_at`, `all_frames`, and `world: MAIN` vs `ISOLATED`; MAIN-world scripts share the page's own JS context), `web_accessible_resources`, CSP, `externally_connectable`, and `oauth2` or `chrome.identity` usage.
 - **Network endpoints**: every literal `http(s)://` host in code, with known trackers flagged separately.
 - **Notable API usage**: `eval` and `new Function`, sensitive `chrome.*` calls (`cookies`, `history`, `downloads`, `debugger`, `management`, `proxy`, `privacy`), `chrome.webRequest`, programmatic script injection (`chrome.scripting.executeScript`, `chrome.tabs.executeScript`), remotely hosted `<script src>` (generally a Web Store policy violation), `postMessage` (verify origin checks), and `chrome.storage` writes.
-- **Potential embedded secrets**: the same pattern scan as vsix-inspector.
+- **Potential embedded secrets**: a pattern scan for common key and token formats.
 - **Native binaries**: `.node`, `.exe`, `.dll`, `.so`, `.dylib` and `.wasm` files.
-- **Code structure and obfuscation**: checks every background and content-script entry point for minification and `_0x*` hex-identifier obfuscation, and runs restringer (240 s cap, same leak-safe timeout wrapper as vsix-inspector) when it finds it.
+- **Code structure and obfuscation**: checks every background and content-script entry point for minification and `_0x*` hex-identifier obfuscation, and runs restringer (240 s cap) when it finds it.
 - **Architecture fingerprints**: extension messaging, `declarativeNetRequest`, offscreen documents, native messaging via `connectNative`, `chrome.identity` OAuth flows, feature-flag SDKs and bring-your-own-key handling.
 - **Package stats** and a deduplicated **Summary**.
 
